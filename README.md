@@ -1,6 +1,9 @@
 # Rattear Public API & MCP Server (`mcp.rattear.app`)
 
-Free, stateless, read-only **bill splitting** and **minimum-transfer group settlement** REST API + **Streamable HTTP MCP server** maintained by [Rattear](https://rattear.app/).
+[![Rattear Bill Splitter & Group Settlement MCP connector – tool definition quality and endpoint health on Glama](https://glama.ai/mcp/connectors/io.github.rbezerra18/rattear-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.rbezerra18/rattear-mcp)
+[![CI — Rattear MCP Worker](https://github.com/rbezerra18/rattear-mcp/actions/workflows/deploy-worker.yml/badge.svg)](https://github.com/rbezerra18/rattear-mcp/actions/workflows/deploy-worker.yml)
+
+Free, stateless, read-only **bill splitting** and **minimum-transfer group settlement** REST API + **Streamable HTTP MCP server** maintained by [Rattear](https://rattear.app/). Official MCP Registry ID: [`io.github.rbezerra18/rattear-mcp`](https://registry.modelcontextprotocol.io/v0/servers?search=rattear).
 
 - **100% free & no sign-up required** (v1 read-only calculation tools)
 - **Zero PII stored** — calculations run purely in memory on Cloudflare Workers with `Cache-Control: no-store` and zero payload logging
