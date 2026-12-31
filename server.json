@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.rbezerra18/rattear-mcp",
   "title": "Rattear Bill Splitter & Group Settlement",
-  "description": "Free, read-only, zero-PII bill splitting (proportional tip/discount) and minimum-transfer group debt settlement MCP server.",
+  "description": "Free, read-only, zero-PII bill splitting and minimum-transfer group debt settlement MCP server.",
   "websiteUrl": "https://rattear.app/mcp/",
   "repository": {
     "url": "https://github.com/rbezerra18/rattear-mcp",
