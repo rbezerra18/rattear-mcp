@@ -1,0 +1,15 @@
+name = "rattear-mcp"
+main = "src/index.js"
+compatibility_date = "2026-12-31"
+workers_dev = true
+
+routes = [
+  { pattern = "mcp.rattear.app", custom_domain = true }
+]
+
+[vars]
+RATE_LIMIT_MAX = "60"
+RATE_LIMIT_WINDOW_MS = "60000"
+
+[observability]
+enabled = true

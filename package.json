@@ -1,0 +1,27 @@
+{
+  "name": "rattear-mcp",
+  "version": "1.0.0",
+  "description": "Free, read-only, zero-PII public bill splitting & debt settlement API + Streamable HTTP MCP server for Rattear (mcp.rattear.app)",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://rattear.app/mcp/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rbezerra18/rattear-mcp.git"
+  },
+  "author": {
+    "name": "Roberto Bezerra",
+    "email": "contato@rattear.app",
+    "url": "https://robertojr.com.br"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node --check src/currencies.js && node --check src/validation.js && node --check src/math.js && node --check src/formatters.js && node --check src/mcp.js && node --check src/openapi.js && node --check src/security.js && node --check src/index.js",
+    "dev": "npx wrangler dev",
+    "deploy": "npx wrangler deploy",
+    "deploy:dry-run": "npx wrangler deploy --dry-run"
+  }
+}
