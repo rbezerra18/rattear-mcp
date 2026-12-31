@@ -315,18 +315,17 @@ export function handleMcpRpcMessage(message) {
   const { jsonrpc, id, method, params } = message;
   const isNotification = id === undefined;
 
-  if (jsonrpc !== '2.0' || typeof method !== 'string' || !method) {
-    return { response: rpcError(id ?? null, -32600, 'Invalid Request: jsonrpc must be "2.0" and method must be a string.') };
+  if (!isNotification && id !== null && typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+    return { response: rpcError(null, -32600, 'Invalid Request: "id" must be a string, finite number, or null.') };
   }
 
-  // Notifications require no JSON-RPC response body (HTTP 202 Accepted)
-  if (method.startsWith('notifications/') || isNotification) {
-    if (method === 'notifications/initialized' || method === 'notifications/cancelled') {
-      return { notification: true };
-    }
-    if (isNotification) {
-      return { notification: true };
-    }
+  if (jsonrpc !== '2.0' || typeof method !== 'string' || !method) {
+    return { response: rpcError(isNotification ? null : id, -32600, 'Invalid Request: jsonrpc must be "2.0" and method must be a string.') };
+  }
+
+  // Per JSON-RPC 2.0, notifications omit "id" and receive HTTP 202 Accepted without body
+  if (isNotification) {
+    return { notification: true };
   }
 
   switch (method) {

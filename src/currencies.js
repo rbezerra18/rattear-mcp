@@ -55,13 +55,18 @@ export function minorFactor(decimals) {
 
 export function toMinorUnits(amount, decimals) {
   const factor = minorFactor(decimals);
-  return Math.round(amount * factor);
+  const minor = Math.round(amount * factor);
+  if (!Number.isSafeInteger(minor)) {
+    throw new RangeError('Calculated minor units exceed safe integer bounds.');
+  }
+  return minor === 0 ? 0 : minor;
 }
 
 export function fromMinorUnits(minorUnits, decimals) {
   const factor = minorFactor(decimals);
   const value = minorUnits / factor;
-  return decimals === 0 ? Math.round(value) : Number(value.toFixed(decimals));
+  const normalized = decimals === 0 ? Math.round(value) : Number(value.toFixed(decimals));
+  return normalized === 0 ? 0 : normalized;
 }
 
 /**

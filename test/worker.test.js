@@ -278,3 +278,24 @@ test('POST /mcp supports JSON-RPC batching and create_share_text tool', async ()
   assert.ok(batchJson[1].result.content[0].text.includes('Venmo: @alex'));
   assert.ok(batchJson[1].result.structuredContent.whatsappUrl.startsWith('https://wa.me/?text='));
 });
+
+test('POST /mcp enforces JSON-RPC 2.0 id validation and returns JSON-RPC envelope on 429', async () => {
+  const badIdRes = await worker.fetch(
+    makeReq('/mcp', {
+      method: 'POST',
+      body: { jsonrpc: '2.0', id: { bad: true }, method: 'ping' },
+    })
+  );
+  assert.equal(badIdRes.status, 200);
+  const badIdJson = await badIdRes.json();
+  assert.equal(badIdJson.error.code, -32600);
+
+  resetRateLimiterForTests();
+  const env = { RATE_LIMIT_MAX: '1', RATE_LIMIT_WINDOW_MS: '60000' };
+  await worker.fetch(makeReq('/mcp', { method: 'POST', body: { jsonrpc: '2.0', id: 1, method: 'ping' } }), env);
+  const limited = await worker.fetch(makeReq('/mcp', { method: 'POST', body: { jsonrpc: '2.0', id: 2, method: 'ping' } }), env);
+  assert.equal(limited.status, 429);
+  const limitedJson = await limited.json();
+  assert.equal(limitedJson.jsonrpc, '2.0');
+  assert.equal(limitedJson.error.code, -32000);
+});

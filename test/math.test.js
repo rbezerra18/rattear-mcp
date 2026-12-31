@@ -267,4 +267,69 @@ test('rejects invalid inputs: negative amounts, tip > 100, bad currency, unknown
     }),
     ValidationError
   );
+
+  // tipAmount > 0 when net assigned subtotal is 0 must be rejected (prevents broken reconciliation)
+  assert.throws(
+    () => splitBill({
+      currency: 'BRL',
+      members: ['Ana', 'Bruno'],
+      items: [{ name: 'Freebie', price: 0 }],
+      tipAmount: 10,
+    }),
+    ValidationError
+  );
+
+  // Ambiguous item with both price and unitPrice must be rejected
+  assert.throws(
+    () => splitBill({
+      currency: 'BRL',
+      members: ['Ana'],
+      items: [{ name: 'Beer', price: 30, unitPrice: 10, quantity: 3 }],
+    }),
+    ValidationError
+  );
+
+  // Ambiguous expense with both shares and splitAmong must be rejected
+  assert.throws(
+    () => calculateSettlement({
+      currency: 'BRL',
+      members: ['Ana', 'Bruno'],
+      expenses: [
+        {
+          description: 'Dinner',
+          amount: 100,
+          paidBy: 'Ana',
+          splitAmong: ['Ana', 'Bruno'],
+          shares: [
+            { member: 'Ana', percentage: 50 },
+            { member: 'Bruno', percentage: 50 },
+          ],
+        },
+      ],
+    }),
+    ValidationError
+  );
+
+  // Ambiguous balance mixing netAmount with paid/owed must be rejected
+  assert.throws(
+    () => calculateSettlement({
+      currency: 'BRL',
+      balances: [
+        { member: 'Ana', netAmount: 50, paid: 100, owed: 50 },
+        { member: 'Bruno', netAmount: -50 },
+      ],
+    }),
+    ValidationError
+  );
+
+  // Multi-currency overflow protection
+  assert.throws(
+    () => calculateSettlement({
+      currency: 'BRL',
+      members: ['Ana', 'Bruno'],
+      rates: { USD: 100_000 },
+      expenses: [{ description: 'Huge', amount: 50_000_000, currency: 'USD', paidBy: 'Ana' }],
+    }),
+    ValidationError
+  );
 });

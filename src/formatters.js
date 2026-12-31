@@ -111,8 +111,9 @@ const STRINGS = Object.freeze({
   }),
 });
 
-function formatPercentClean(pct) {
-  return String(Number((Number(pct) || 0).toFixed(2)));
+function formatPercentClean(pct, lang = 'en') {
+  const s = String(Number((Number(pct) || 0).toFixed(2)));
+  return lang === 'en' ? s : s.replace('.', ',');
 }
 
 function computeResultFromInput(body) {
@@ -153,10 +154,10 @@ export function explainSplit(input) {
       lines.push(t.unassignedWarning(fmt(result.summary.unassignedSubtotalMinor)));
     }
     if (result.summary.discountTotalMinor > 0) {
-      lines.push(`${t.discount(formatPercentClean(result.summary.discountPercent))}: -${fmt(result.summary.discountTotalMinor)}`);
+      lines.push(`${t.discount(formatPercentClean(result.summary.discountPercent, lang))}: -${fmt(result.summary.discountTotalMinor)}`);
     }
     if (result.summary.tipTotalMinor > 0) {
-      lines.push(`${t.tip(formatPercentClean(result.summary.tipPercent))}: +${fmt(result.summary.tipTotalMinor)}`);
+      lines.push(`${t.tip(formatPercentClean(result.summary.tipPercent, lang))}: +${fmt(result.summary.tipTotalMinor)}`);
     }
     lines.push(`${t.grandTotal}: ${fmt(result.summary.grandTotalMinor)}`);
     lines.push('');
@@ -248,21 +249,26 @@ export function createShareText(input) {
 
   if (kind === 'bill') {
     lines.push(t.shareHeader(result.title || t.billTitleDefault));
-    lines.push('');
 
-    for (const m of result.perMember) {
-      if (m.totalMinor > 0) {
+    const payableMembers = result.perMember.filter((m) => m.totalMinor > 0);
+    if (payableMembers.length > 0) {
+      lines.push('');
+      for (const m of payableMembers) {
         lines.push(`👤 *${m.member}*: ${fmt(m.totalMinor)}`);
       }
     }
 
     lines.push('');
     lines.push(`${t.subtotal}: ${fmt(result.summary.subtotalMinor)}`);
+    if (result.summary.unassignedSubtotalMinor > 0) {
+      lines.push(`${t.assignedSubtotal}: ${fmt(result.summary.assignedSubtotalMinor)}`);
+      lines.push(`⚠️ ${t.unassignedWarning(fmt(result.summary.unassignedSubtotalMinor))}`);
+    }
     if (result.summary.discountTotalMinor > 0) {
-      lines.push(`${t.discount(formatPercentClean(result.summary.discountPercent))}: -${fmt(result.summary.discountTotalMinor)}`);
+      lines.push(`${t.discount(formatPercentClean(result.summary.discountPercent, lang))}: -${fmt(result.summary.discountTotalMinor)}`);
     }
     if (result.summary.tipTotalMinor > 0) {
-      lines.push(`${t.tip(formatPercentClean(result.summary.tipPercent))}: ${fmt(result.summary.tipTotalMinor)}`);
+      lines.push(`${t.tip(formatPercentClean(result.summary.tipPercent, lang))}: +${fmt(result.summary.tipTotalMinor)}`);
     }
     lines.push(`*${t.grandTotal}*: ${fmt(result.summary.grandTotalMinor)}`);
 

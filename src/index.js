@@ -31,21 +31,29 @@ import {
 } from './security.js';
 import { ValidationError } from './validation.js';
 
-function rateLimitResponse(retryAfterSeconds) {
-  return jsonResponse(
-    {
-      error: {
-        code: 'RATE_LIMIT_EXCEEDED',
-        message: 'Too many requests. Please slow down and try again shortly.',
-        retryAfterSeconds,
-      },
-    },
-    429,
-    {
-      cacheControl: 'no-store',
-      extraHeaders: { 'Retry-After': retryAfterSeconds },
-    }
-  );
+function rateLimitResponse(retryAfterSeconds, isMcp = false) {
+  const payload = isMcp
+    ? {
+        jsonrpc: '2.0',
+        id: null,
+        error: {
+          code: -32000,
+          message: 'Too many requests. Please slow down and try again shortly.',
+          data: { code: 'RATE_LIMIT_EXCEEDED', retryAfterSeconds },
+        },
+      }
+    : {
+        error: {
+          code: 'RATE_LIMIT_EXCEEDED',
+          message: 'Too many requests. Please slow down and try again shortly.',
+          retryAfterSeconds,
+        },
+      };
+
+  return jsonResponse(payload, 429, {
+    cacheControl: 'no-store',
+    extraHeaders: { 'Retry-After': retryAfterSeconds },
+  });
 }
 
 function errorResponse(err) {
@@ -184,7 +192,7 @@ export default {
     if (method === 'POST' && (path === '/mcp' || path === '/api/v1/split-bill' || path === '/api/v1/calculate-settlement')) {
       const rl = await checkRateLimit(request, env);
       if (!rl.allowed) {
-        return rateLimitResponse(rl.retryAfterSeconds);
+        return rateLimitResponse(rl.retryAfterSeconds, path === '/mcp');
       }
 
       const rateHeaders = rl.limit

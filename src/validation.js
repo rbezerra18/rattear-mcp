@@ -13,7 +13,8 @@ export const LIMITS = Object.freeze({
   MAX_NAME_LENGTH: 80,
   MAX_DESC_LENGTH: 120,
   MAX_TITLE_LENGTH: 120,
-  MAX_AMOUNT: 999_999_999,
+  MAX_AMOUNT: 100_000_000, // 100M (safe even with 100x minor units and multi-currency rates)
+  MAX_RATE: 100_000,
   MAX_PERCENT: 100,
   MAX_QUANTITY: 1000,
 });

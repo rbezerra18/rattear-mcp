@@ -281,12 +281,18 @@ export function splitBill(input) {
     const hasTotal = raw.price !== undefined || raw.total !== undefined;
     const hasUnit = raw.unitPrice !== undefined;
 
+    if (hasTotal && hasUnit) {
+      throw new ValidationError(
+        `items[${i}] cannot specify both "price"/"total" and "unitPrice".`,
+        `items[${i}].price`
+      );
+    }
+
     if (hasTotal) {
       const priceVal = assertNonNegativeAmount(raw.price ?? raw.total, `items[${i}].price`);
       if (raw.quantity !== undefined && raw.quantity !== null) {
         quantity = assertFiniteNumber(raw.quantity, `items[${i}].quantity`, { min: 0.01, max: LIMITS.MAX_QUANTITY });
       }
-      // If both unitPrice and price are omitted? No, price/total is total line price unless unitPrice is explicitly provided.
       itemTotalMinor = toMinorUnits(priceVal, decimals);
       unitPriceMinor = quantity === 1 ? itemTotalMinor : Math.round(itemTotalMinor / quantity);
     } else if (hasUnit) {
@@ -367,6 +373,13 @@ export function splitBill(input) {
     : 0;
 
   const netSubtotalMinor = Math.max(0, assignedSubtotalMinor - discountTotalMinor);
+
+  if (fixedTipMinor !== null && fixedTipMinor > 0 && netSubtotalMinor === 0) {
+    throw new ValidationError(
+      '"tipAmount" cannot be applied proportionally when the net assigned subtotal is 0.',
+      'tipAmount'
+    );
+  }
 
   const tipTotalMinor = fixedTipMinor !== null
     ? fixedTipMinor
@@ -518,7 +531,17 @@ export function calculateSettlement(input) {
       let owedMinor = null;
       let netMinor;
 
-      if (entry.netAmount !== undefined || entry.net !== undefined || entry.balance !== undefined) {
+      const hasNet = entry.netAmount !== undefined || entry.net !== undefined || entry.balance !== undefined;
+      const hasPaidOrOwed = entry.paid !== undefined || entry.owed !== undefined;
+
+      if (hasNet && hasPaidOrOwed) {
+        throw new ValidationError(
+          `balances[${i}] cannot specify both "netAmount" and "paid"/"owed".`,
+          `balances[${i}]`
+        );
+      }
+
+      if (hasNet) {
         const netVal = assertFiniteNumber(
           entry.netAmount ?? entry.net ?? entry.balance,
           `balances[${i}].netAmount`
@@ -591,7 +614,11 @@ export function calculateSettlement(input) {
     const rawRates = assertPlainObject(body.rates, 'rates');
     for (const [rawCode, rawRate] of Object.entries(rawRates)) {
       const foreignCfg = assertCurrency(rawCode, `rates.${rawCode}`);
-      rates[foreignCfg.code] = assertPositiveAmount(rawRate, `rates.${rawCode}`);
+      const rateVal = assertFiniteNumber(rawRate, `rates.${rawCode}`, { min: 0, max: LIMITS.MAX_RATE });
+      if (rateVal <= 0) {
+        throw new ValidationError(`"rates.${rawCode}" must be greater than 0.`, `rates.${rawCode}`);
+      }
+      rates[foreignCfg.code] = rateVal;
     }
   }
 
@@ -622,7 +649,15 @@ export function calculateSettlement(input) {
       rate = rates[expCurrency.code];
     }
 
-    const baseMinor = toMinorUnits(amount * rate, decimals);
+    const convertedAmount = amount * rate;
+    if (!Number.isFinite(convertedAmount) || convertedAmount > LIMITS.MAX_AMOUNT) {
+      throw new ValidationError(
+        `Converted amount for expenses[${i}] exceeds maximum allowed value in ${currency.code}.`,
+        `expenses[${i}].amount`
+      );
+    }
+
+    const baseMinor = toMinorUnits(convertedAmount, decimals);
     if (baseMinor <= 0) {
       throw new ValidationError(`Converted amount for expenses[${i}] rounds to 0 in ${currency.code}.`, `expenses[${i}].amount`);
     }
@@ -631,7 +666,10 @@ export function calculateSettlement(input) {
     let expPaidMap;
     if (typeof exp.paidBy === 'string') {
       expPaidMap = parsePayers(exp.paidBy, baseMinor, lookup, decimals, `expenses[${i}].paidBy`);
-    } else if (Array.isArray(exp.paidBy)) {
+    } else if (Array.isArray(exp.paidBy) && exp.paidBy.length > 0) {
+      if (exp.paidBy.length > LIMITS.MAX_MEMBERS) {
+        throw new ValidationError(`"expenses[${i}].paidBy" supports at most ${LIMITS.MAX_MEMBERS} payers.`, `expenses[${i}].paidBy`);
+      }
       if (expCurrency.code !== currency.code) {
         // Convert each payer's amount in expense currency proportionally to baseMinor
         const rawPayers = exp.paidBy.map((p, idx) => {
@@ -659,7 +697,7 @@ export function calculateSettlement(input) {
       }
     } else {
       throw new ValidationError(
-        `"expenses[${i}].paidBy" must be a participant name or array of { member, amount }.`,
+        `"expenses[${i}].paidBy" must be a participant name or non-empty array of { member, amount }.`,
         `expenses[${i}].paidBy`
       );
     }
@@ -668,9 +706,22 @@ export function calculateSettlement(input) {
       paidMinorMap[payer] += amtMinor;
     }
 
+    if (exp.shares !== undefined && exp.shares !== null && exp.splitAmong !== undefined && exp.splitAmong !== null) {
+      throw new ValidationError(
+        `expenses[${i}] cannot specify both "shares" and "splitAmong".`,
+        `expenses[${i}].shares`
+      );
+    }
+
     // Parse split: shares (custom amount OR percentage) OR splitAmong (equal)
     const expOwedMap = Object.create(null);
-    if (Array.isArray(exp.shares) && exp.shares.length > 0) {
+    if (exp.shares !== undefined && exp.shares !== null) {
+      if (!Array.isArray(exp.shares) || exp.shares.length === 0) {
+        throw new ValidationError(`"expenses[${i}].shares" must be a non-empty array.`, `expenses[${i}].shares`);
+      }
+      if (exp.shares.length > LIMITS.MAX_MEMBERS) {
+        throw new ValidationError(`"expenses[${i}].shares" supports at most ${LIMITS.MAX_MEMBERS} entries.`, `expenses[${i}].shares`);
+      }
       const hasPercentages = exp.shares.some((s) => s && typeof s === 'object' && s.percentage !== undefined);
       const hasAmounts = exp.shares.some((s) => s && typeof s === 'object' && s.amount !== undefined);
       if (hasPercentages && hasAmounts) {
