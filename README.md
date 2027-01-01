@@ -1,6 +1,7 @@
 # Rattear Public API & MCP Server (`mcp.rattear.app`)
 
 [![Rattear Bill Splitter & Group Settlement MCP connector – tool definition quality and endpoint health on Glama](https://glama.ai/mcp/connectors/io.github.rbezerra18/rattear-mcp/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.rbezerra18/rattear-mcp)
+[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/rbezerra18/rattear-mcp)
 [![CI — Rattear MCP Worker](https://github.com/rbezerra18/rattear-mcp/actions/workflows/deploy-worker.yml/badge.svg)](https://github.com/rbezerra18/rattear-mcp/actions/workflows/deploy-worker.yml)
 
 Free, stateless, read-only **bill splitting** and **minimum-transfer group settlement** REST API + **Streamable HTTP MCP server** maintained by [Rattear](https://rattear.app/). Official MCP Registry ID: [`io.github.rbezerra18/rattear-mcp`](https://registry.modelcontextprotocol.io/v0/servers?search=rattear).
