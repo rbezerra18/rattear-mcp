@@ -96,13 +96,26 @@ curl -s https://mcp.rattear.app/api/v1/split-bill \
 
 ---
 
+## OpenAI Plugin Package (ChatGPT & Codex)
+
+This repository also includes a portable [Agent Plugins](https://agent-plugins.org/) bundle under [`openai-plugin/`](./openai-plugin/) (`plugin.json`, `mcp.json`, bundled `split-group-expenses` skill, and branding assets) plus an automated compliance validator:
+
+```bash
+node scripts/validate-openai-plugin.mjs
+```
+
+Domain verification for OpenAI Plugin Directory is supported natively at `GET /.well-known/openai-apps-challenge` when the Cloudflare Worker secret `OPENAI_APPS_CHALLENGE` is configured.
+
+---
+
 ## Local Development & Testing
 
-Requires Node.js >= 20 (zero `npm install` dependencies required to run tests):
+Requires Node.js >= 20 (zero `npm install` dependencies required to run the **24 automated tests**):
 
 ```bash
 npm run check
 npm test
+node scripts/validate-openai-plugin.mjs
 ```
 
 Run locally with Wrangler:
