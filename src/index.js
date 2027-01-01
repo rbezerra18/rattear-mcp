@@ -19,6 +19,7 @@ import {
   DEFAULT_PROTOCOL_VERSION,
   MCP_TOOLS,
   SERVER_INFO,
+  SUPPORTED_PROTOCOL_VERSIONS,
   buildWellKnownMcp,
   handleMcpRpcMessage,
 } from './mcp.js';
@@ -159,6 +160,13 @@ export default {
       return jsonResponse(buildWellKnownMcp(origin), 200, { cacheControl: 'public, max-age=3600' });
     }
 
+    if (method === 'GET' && path === '/.well-known/openai-apps-challenge' && env?.OPENAI_APPS_CHALLENGE) {
+      return new Response(String(env.OPENAI_APPS_CHALLENGE).trim(), {
+        status: 200,
+        headers: buildSecurityHeaders({ cacheControl: 'no-store', contentType: 'text/plain; charset=utf-8' }),
+      });
+    }
+
     // Streamable HTTP MCP stateless GET/DELETE handling
     if (path === '/mcp' && method === 'DELETE') {
       return new Response(null, {
@@ -216,6 +224,11 @@ export default {
         }
 
         if (path === '/mcp') {
+          const clientHeaderVersion = (request.headers.get('MCP-Protocol-Version') || '').trim();
+          const negotiatedFallback = SUPPORTED_PROTOCOL_VERSIONS.includes(clientHeaderVersion)
+            ? clientHeaderVersion
+            : DEFAULT_PROTOCOL_VERSION;
+
           // Support single JSON-RPC message or JSON-RPC batch array
           if (Array.isArray(body)) {
             if (body.length === 0 || body.length > 20) {
@@ -230,7 +243,7 @@ export default {
               );
             }
             const responses = [];
-            let protocolVersion = DEFAULT_PROTOCOL_VERSION;
+            let protocolVersion = negotiatedFallback;
             for (const msg of body) {
               const handled = handleMcpRpcMessage(msg);
               if (handled.protocolVersion) protocolVersion = handled.protocolVersion;
@@ -261,7 +274,7 @@ export default {
             cacheControl: 'no-store',
             extraHeaders: {
               ...rateHeaders,
-              'MCP-Protocol-Version': handled.protocolVersion || DEFAULT_PROTOCOL_VERSION,
+              'MCP-Protocol-Version': handled.protocolVersion || negotiatedFallback,
             },
           });
         }

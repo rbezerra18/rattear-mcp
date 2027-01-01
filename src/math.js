@@ -278,8 +278,8 @@ export function splitBill(input) {
     let quantity = 1;
     let unitPriceMinor;
 
-    const hasTotal = raw.price !== undefined || raw.total !== undefined;
-    const hasUnit = raw.unitPrice !== undefined;
+    const hasTotal = (raw.price !== undefined && raw.price !== null) || (raw.total !== undefined && raw.total !== null);
+    const hasUnit = raw.unitPrice !== undefined && raw.unitPrice !== null;
 
     if (hasTotal && hasUnit) {
       throw new ValidationError(
@@ -531,8 +531,11 @@ export function calculateSettlement(input) {
       let owedMinor = null;
       let netMinor;
 
-      const hasNet = entry.netAmount !== undefined || entry.net !== undefined || entry.balance !== undefined;
-      const hasPaidOrOwed = entry.paid !== undefined || entry.owed !== undefined;
+      const hasNet = (entry.netAmount !== undefined && entry.netAmount !== null)
+        || (entry.net !== undefined && entry.net !== null)
+        || (entry.balance !== undefined && entry.balance !== null);
+      const hasPaidOrOwed = (entry.paid !== undefined && entry.paid !== null)
+        || (entry.owed !== undefined && entry.owed !== null);
 
       if (hasNet && hasPaidOrOwed) {
         throw new ValidationError(
@@ -547,7 +550,7 @@ export function calculateSettlement(input) {
           `balances[${i}].netAmount`
         );
         netMinor = toMinorUnits(netVal, decimals);
-      } else if (entry.paid !== undefined && entry.owed !== undefined) {
+      } else if (entry.paid !== undefined && entry.paid !== null && entry.owed !== undefined && entry.owed !== null) {
         paidMinor = toMinorUnits(assertNonNegativeAmount(entry.paid, `balances[${i}].paid`), decimals);
         owedMinor = toMinorUnits(assertNonNegativeAmount(entry.owed, `balances[${i}].owed`), decimals);
         netMinor = paidMinor - owedMinor;
@@ -722,8 +725,8 @@ export function calculateSettlement(input) {
       if (exp.shares.length > LIMITS.MAX_MEMBERS) {
         throw new ValidationError(`"expenses[${i}].shares" supports at most ${LIMITS.MAX_MEMBERS} entries.`, `expenses[${i}].shares`);
       }
-      const hasPercentages = exp.shares.some((s) => s && typeof s === 'object' && s.percentage !== undefined);
-      const hasAmounts = exp.shares.some((s) => s && typeof s === 'object' && s.amount !== undefined);
+      const hasPercentages = exp.shares.some((s) => s && typeof s === 'object' && s.percentage !== undefined && s.percentage !== null);
+      const hasAmounts = exp.shares.some((s) => s && typeof s === 'object' && s.amount !== undefined && s.amount !== null);
       if (hasPercentages && hasAmounts) {
         throw new ValidationError(
           `expenses[${i}].shares cannot mix "percentage" and "amount".`,

@@ -333,3 +333,45 @@ test('rejects invalid inputs: negative amounts, tip > 100, bad currency, unknown
     ValidationError
   );
 });
+
+test('math engine ignores explicit null on unused mutually-exclusive optional fields', () => {
+  const split = splitBill({
+    currency: 'BRL',
+    members: ['Ana', 'Bruno'],
+    items: [{ name: 'Beer', price: null, unitPrice: 15, quantity: 4, assignedTo: null }],
+    tipPercent: 10,
+    tipAmount: null,
+    discountPercent: null,
+    discountAmount: null,
+    paidBy: null,
+  });
+  assert.equal(split.summary.grandTotal, 66);
+
+  const settledBalances = calculateSettlement({
+    currency: 'USD',
+    balances: [
+      { member: 'Ana', netAmount: 25, paid: null, owed: null },
+      { member: 'Bruno', netAmount: -25, paid: null, owed: null },
+    ],
+  });
+  assert.equal(settledBalances.transfers.length, 1);
+  assert.equal(settledBalances.transfers[0].amount, 25);
+
+  const settledShares = calculateSettlement({
+    currency: 'BRL',
+    members: ['Ana', 'Bruno'],
+    expenses: [
+      {
+        description: 'Dinner',
+        amount: 100,
+        paidBy: 'Ana',
+        splitAmong: null,
+        shares: [
+          { member: 'Ana', percentage: 60, amount: null },
+          { member: 'Bruno', percentage: 40, amount: null },
+        ],
+      },
+    ],
+  });
+  assert.equal(settledShares.transfers[0].amount, 40);
+});

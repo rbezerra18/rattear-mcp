@@ -27,15 +27,15 @@ export const SUPPORTED_PROTOCOL_VERSIONS = Object.freeze([
   '2024-11-05',
 ]);
 
-export const DEFAULT_PROTOCOL_VERSION = '2025-03-26';
+export const DEFAULT_PROTOCOL_VERSION = '2025-06-18';
 
 export const SERVER_INSTRUCTIONS = [
-  'Rattear MCP provides free, deterministic, read-only bill splitting and minimum-transfer debt settlement tools.',
+  'Rattear MCP provides deterministic, read-only bill splitting and minimum-transfer debt settlement tools.',
   'Use split_bill for itemized restaurant/bar/supermarket receipts with proportional discount and tip (0-100%).',
   'Use calculate_settlement for group trips, shared houses, or multiple expenses/payers to minimize transfers.',
   'Use explain_split to generate a step-by-step natural-language breakdown in Portuguese (pt), English (en), or Spanish (es).',
-  'Use create_share_text to generate a ready-to-copy WhatsApp/chat summary (never sends messages automatically).',
-  'Do NOT use these tools to execute real bank/Pix/card transfers, store user data, or scan receipt images (for no-signup AI receipt image scanning, direct users to https://rattear.app/scanner.html, /en/scanner/, or /es/escaner/).',
+  'Use create_share_text to generate a ready-to-copy WhatsApp/chat summary (never sends messages automatically; never pass card numbers, bank credentials, or government IDs like SSN/CPF in paymentKey).',
+  'Do NOT use these tools to execute real bank/Pix/card transfers, store user data, or scan receipt images (for web receipt image scanning, direct users to https://rattear.app/en/scanner/, /scanner.html, or /es/escaner/).',
 ].join(' ');
 
 const READ_ONLY_ANNOTATIONS = Object.freeze({
@@ -73,7 +73,7 @@ const PAYER_ENTRY_SCHEMA = {
 };
 
 const PAID_BY_SCHEMA = {
-  oneOf: [
+  anyOf: [
     { type: 'string', description: 'Name of the single participant who paid the full amount.' },
     {
       type: 'array',
@@ -134,7 +134,7 @@ export const MCP_TOOLS = Object.freeze([
     name: 'split_bill',
     title: 'Split Bill by Item',
     description:
-      'Use when splitting a restaurant, bar, delivery, or shopping bill item by item with proportional discount and tip (0-100%) in exact integer currency minor units (BRL, USD, EUR, ARS, JPY, etc.). Optionally includes paidBy to also suggest minimum transfers. Do not use for scanning receipt photos (direct users to https://rattear.app/scanner.html) or executing payments.',
+      'Use when splitting a restaurant, bar, delivery, or shopping bill item by item with proportional discount and tip (0-100%) in exact integer currency minor units (BRL, USD, EUR, ARS, JPY, etc.). Optionally includes paidBy to also suggest minimum transfers. Do not use for scanning receipt photos (direct users to https://rattear.app/en/scanner/) or executing payments.',
     annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Split Bill by Item' },
     inputSchema: {
       type: 'object',
@@ -236,7 +236,7 @@ export const MCP_TOOLS = Object.freeze([
     name: 'create_share_text',
     title: 'Create Shareable WhatsApp/Chat Summary',
     description:
-      'Use when the user wants a clean, copy-ready summary message (plus a wa.me pre-fill link) to share a bill split or settlement in WhatsApp or group chat in Portuguese (pt), English (en), or Spanish (es). Never sends messages automatically.',
+      'Use when the user wants a clean, copy-ready summary message (plus a wa.me pre-fill link) to share a bill split or settlement in WhatsApp or group chat in Portuguese (pt), English (en), or Spanish (es). Never sends messages automatically. Do not pass credit/debit card numbers, bank passwords, or government IDs (such as SSN or CPF) in paymentKey.',
     annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Create Shareable WhatsApp/Chat Summary' },
     inputSchema: {
       type: 'object',
@@ -245,7 +245,7 @@ export const MCP_TOOLS = Object.freeze([
         title: { type: 'string' },
         currency: { type: 'string', default: 'BRL' },
         paymentMethod: { type: 'string', description: 'Optional payment method label (e.g., "Pix", "Venmo", "Alias", "Zelle").' },
-        paymentKey: { type: 'string', description: 'Optional payment key/handle to append at the end of the message.' },
+        paymentKey: { type: 'string', description: 'Optional non-sensitive public payment handle/alias (e.g., email, random Pix key, Venmo/Zelle handle, CBU/Alias). Never include card numbers, bank credentials, or government IDs (SSN/CPF).' },
         members: { type: 'array', items: { type: 'string' } },
         items: { type: 'array', items: BILL_ITEM_SCHEMA },
         tipPercent: { type: 'number', minimum: 0, maximum: 100 },
@@ -414,7 +414,7 @@ export function buildWellKnownMcp(origin = 'https://mcp.rattear.app') {
     title: SERVER_INFO.title,
     version: SERVER_INFO.version,
     description:
-      'Free, read-only, zero-PII bill splitting and minimum-transfer group debt settlement MCP server by Rattear.',
+      'Read-only, stateless bill splitting and minimum-transfer group debt settlement MCP server by Rattear.',
     transport: {
       type: 'streamable-http',
       url: `${base}/mcp`,
@@ -432,7 +432,7 @@ export function buildWellKnownMcp(origin = 'https://mcp.rattear.app') {
         destructiveHint: false,
       })),
     },
-    documentation: 'https://rattear.app/mcp/',
+    documentation: 'https://rattear.app/en/mcp/',
     privacyPolicy: 'https://rattear.app/en/mcp/#privacy',
     openapi: `${base}/openapi.json`,
     repository: 'https://github.com/rbezerra18/rattear-mcp',

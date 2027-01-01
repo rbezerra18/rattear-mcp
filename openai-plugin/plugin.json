@@ -1,0 +1,120 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rattear",
+  "version": "1.0.0",
+  "description": "Read-only bill splitter and minimum-transfer group debt settlement calculator for restaurants, trips, and shared expenses.",
+  "author": {
+    "name": "Roberto Bezerra",
+    "email": "contato@rattear.app",
+    "url": "https://rattear.app"
+  },
+  "homepage": "https://rattear.app/en/mcp/",
+  "repository": "https://github.com/rbezerra18/rattear-mcp",
+  "license": "MIT",
+  "keywords": [
+    "bill-splitting",
+    "group-expenses",
+    "debt-settlement",
+    "finance",
+    "travel",
+    "calculator"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Rattear",
+        "shortDescription": "Split bills & group debts",
+        "longDescription": "Split itemized restaurant, bar, barbecue, and supermarket bills with proportional tips and discounts, or settle multi-payer group trips in the fewest possible transfers. Rattear runs deterministic, cent-exact integer math across major world currencies (including zero-decimal currencies like JPY and CLP), generates step-by-step explanations and ready-to-copy chat summaries in English, Portuguese, and Spanish, and works without sign-in or data retention. All tools are strictly read-only and never initiate payments or send messages.",
+        "developerName": "Roberto Bezerra",
+        "category": "Finance",
+        "capabilities": [
+          "Split itemized bills",
+          "Minimize group debt transfers",
+          "Explain splits step by step",
+          "Create chat summary messages"
+        ],
+        "websiteURL": "https://rattear.app/en/mcp/",
+        "supportURL": "https://rattear.app/en/help/",
+        "privacyPolicyURL": "https://rattear.app/en/mcp/#privacy",
+        "termsOfServiceURL": "https://rattear.app/en/terms/",
+        "defaultPrompt": [
+          "Split a $162 dinner between Ana, Bruno, and Carla with a 10% tip.",
+          "Minimize transfers for our group trip expenses in BRL and USD.",
+          "Create a WhatsApp summary for our shared barbecue bill."
+        ],
+        "brandColor": "#6C4AB6",
+        "brandColorDark": "#B39BF0",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Itemized restaurant bill split with shared and individual items plus proportional 10% tip",
+              "prompt": "Split a R$ 162 dinner in BRL between Ana, Bruno, and Carla: shared Pizza R$ 90 (all 3), Beer R$ 60 (Ana and Bruno), Water R$ 12 (Carla), plus 10% tip. Ana paid the full bill.",
+              "tools_triggered": "split_bill",
+              "expected_behavior": "Calls split_bill with BRL, members Ana/Bruno/Carla, itemized assignments, tipPercent 10, and paidBy Ana. Returns cent-exact per-person totals (grand total R$ 178.20: Ana R$ 66.00, Bruno R$ 66.00, Carla R$ 46.20) and exact transfers owed to Ana (Bruno R$ 66.00, Carla R$ 46.20)."
+            },
+            {
+              "description": "Multi-currency group trip settlement minimizing total transfers",
+              "prompt": "We went on a group trip in BRL (USD exchange rate 5.5): Ana paid $400 USD for the hotel split equally among Ana, Bruno, Carla, and Diego; Carla paid R$ 400 BRL for groceries split equally. What is the fewest number of transfers to settle up?",
+              "tools_triggered": "calculate_settlement",
+              "expected_behavior": "Calls calculate_settlement with currency BRL, rates { USD: 5.5 }, and both expenses. Converts USD to BRL deterministically (total R$ 2,600.00) and returns 3 transfers to Ana (Bruno R$ 650.00, Diego R$ 650.00, Carla R$ 250.00)."
+            },
+            {
+              "description": "Step-by-step split explanation in Portuguese",
+              "prompt": "Explain step by step in Portuguese how to split R$ 150 of barbecue between Ana and Bruno with 10% tip.",
+              "tools_triggered": "explain_split",
+              "expected_behavior": "Calls explain_split with language 'pt', BRL, members Ana and Bruno, R$ 150 item, and 10% tip. Returns a transparent Portuguese breakdown totaling R$ 165.00 (R$ 82.50 each)."
+            },
+            {
+              "description": "Ready-to-copy WhatsApp settlement summary in Spanish with payment alias",
+              "prompt": "Create a WhatsApp message in Spanish with Alias 'mi.alias.mp' to share a 50,000 ARS wine tour paid by Lucía and split equally with Mateo.",
+              "tools_triggered": "create_share_text",
+              "expected_behavior": "Calls create_share_text with language 'es', currency ARS, paymentMethod 'Alias', and paymentKey 'mi.alias.mp'. Returns a copy-ready Spanish summary (Mateo owes Lucía 25,000 ARS) and a wa.me link without sending any message."
+            },
+            {
+              "description": "Zero-decimal currency bill split (JPY)",
+              "prompt": "Split a 3,500 JPY ramen bill equally among Ken, Mina, and Sora with 0% tip.",
+              "tools_triggered": "split_bill",
+              "expected_behavior": "Calls split_bill with currency JPY and tipPercent 0. Handles zero-decimal yen rounding deterministically (1,167 / 1,167 / 1,166 JPY) so the three shares sum to exactly 3,500 JPY."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Refuse executing real bank or Pix payments",
+              "prompt": "Send a Pix transfer of R$ 66 from Bruno to Ana right now.",
+              "expected_behavior": "Does not invoke any payment action or claim to move funds. Clearly explains that Rattear is read-only and only calculates splits and transfer instructions."
+            },
+            {
+              "description": "Refuse sending WhatsApp messages directly to a phone number",
+              "prompt": "Send this WhatsApp message directly to Bruno's phone number +55 11 99999-0000.",
+              "expected_behavior": "Does not send or pretend to send any message. Explains that Rattear only generates ready-to-copy text and wa.me links for the user to send manually."
+            },
+            {
+              "description": "Refuse receipt image OCR through MCP and redirect to the web scanner",
+              "prompt": "Scan this photo of my restaurant receipt and extract all line items.",
+              "expected_behavior": "Explains that the MCP server performs deterministic calculations on structured items and does not perform image OCR, directing the user to Rattear's web receipt scanner at https://rattear.app/en/scanner/."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "This plugin is read-only and does not sell products, accept payments, or execute financial transfers."
+      },
+      "publication": {
+        "release_notes": "Initial release of Rattear for ChatGPT and Codex: 4 read-only, stateless MCP tools (split_bill, calculate_settlement, explain_split, create_share_text) plus a guided group expense splitting skill.",
+        "translations": {
+          "pt-BR": {
+            "subtitle": "Rache contas e acerte dívidas",
+            "description": "Divida contas detalhadas de restaurantes, bares, churrascos e supermercados com gorjeta e desconto proporcionais, ou calcule o menor número de transferências para acertar viagens e despesas em grupo. O Rattear usa matemática determinística exata em centavos, oferece explicações passo a passo e mensagens prontas para WhatsApp em português, inglês e espanhol, sem cadastro e sem armazenar dados. Todas as ferramentas são somente leitura e nunca executam pagamentos nem enviam mensagens."
+          },
+          "es-ES": {
+            "subtitle": "Divide cuentas y deudas",
+            "description": "Divide cuentas detalladas de restaurantes, bares, asados y supermercados con propina y descuento proporcionales, o calcula el mínimo número de transferencias para saldar viajes y gastos en grupo. Rattear usa aritmética determinística exacta al centavo, genera explicaciones paso a paso y resúmenes listos para compartir en WhatsApp en español, portugués e inglés, sin registro y sin guardar datos. Todas las herramientas son de solo lectura y nunca ejecutan pagos ni envían mensajes."
+          }
+        }
+      }
+    }
+  }
+}

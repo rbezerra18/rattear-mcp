@@ -299,3 +299,47 @@ test('POST /mcp enforces JSON-RPC 2.0 id validation and returns JSON-RPC envelop
   assert.equal(limitedJson.jsonrpc, '2.0');
   assert.equal(limitedJson.error.code, -32000);
 });
+
+test('POST /mcp negotiates latest protocol version, echoes header, uses anyOf, and serves OpenAI domain challenge', async () => {
+  // Unknown newer version negotiates to latest supported (2025-06-18)
+  const initRes = await worker.fetch(
+    makeReq('/mcp', {
+      method: 'POST',
+      body: {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: { protocolVersion: '2026-01-01', capabilities: {} },
+      },
+    })
+  );
+  assert.equal(initRes.status, 200);
+  assert.equal(initRes.headers.get('MCP-Protocol-Version'), '2025-06-18');
+  const initJson = await initRes.json();
+  assert.equal(initJson.result.protocolVersion, '2025-06-18');
+
+  // Subsequent request preserves client MCP-Protocol-Version header
+  const listRes = await worker.fetch(
+    makeReq('/mcp', {
+      method: 'POST',
+      headers: { 'MCP-Protocol-Version': '2025-03-26' },
+      body: { jsonrpc: '2.0', id: 2, method: 'tools/list' },
+    })
+  );
+  assert.equal(listRes.status, 200);
+  assert.equal(listRes.headers.get('MCP-Protocol-Version'), '2025-03-26');
+  const listText = await listRes.text();
+  assert.ok(!listText.includes('"oneOf"'), 'Tool schemas should use anyOf instead of oneOf');
+
+  // Domain verification challenge returns 404 when unset and 200 text/plain when configured
+  const unsetRes = await worker.fetch(makeReq('/.well-known/openai-apps-challenge'));
+  assert.equal(unsetRes.status, 404);
+
+  const setRes = await worker.fetch(
+    makeReq('/.well-known/openai-apps-challenge'),
+    { OPENAI_APPS_CHALLENGE: 'verify-token-123' }
+  );
+  assert.equal(setRes.status, 200);
+  assert.equal(setRes.headers.get('Content-Type'), 'text/plain; charset=utf-8');
+  assert.equal(await setRes.text(), 'verify-token-123');
+});

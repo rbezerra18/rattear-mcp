@@ -173,7 +173,7 @@ export function buildOpenApiSpec(origin = 'https://mcp.rattear.app') {
                   type: 'object',
                   properties: {
                     jsonrpc: { type: 'string', enum: ['2.0'] },
-                    id: { oneOf: [{ type: 'string' }, { type: 'integer' }] },
+                    id: { anyOf: [{ type: 'string' }, { type: 'integer' }] },
                     method: { type: 'string', enum: ['initialize', 'ping', 'tools/list', 'tools/call', 'notifications/initialized'] },
                     params: { type: 'object' },
                   },
