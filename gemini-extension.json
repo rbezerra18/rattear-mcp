@@ -1,0 +1,11 @@
+{
+  "name": "rattear",
+  "version": "1.0.0",
+  "description": "Read-only bill splitter and minimum-transfer group debt settlement MCP tools for restaurants, trips, and shared expenses.",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {
+    "rattear": {
+      "httpUrl": "https://mcp.rattear.app/mcp"
+    }
+  }
+}

@@ -96,6 +96,16 @@ curl -s https://mcp.rattear.app/api/v1/split-bill \
 
 ---
 
+## Gemini CLI Extension (Google)
+
+Install directly in [Gemini CLI](https://geminicli.com/extensions) (uses [`gemini-extension.json`](./gemini-extension.json) + [`GEMINI.md`](./GEMINI.md) over Streamable HTTP `httpUrl`):
+
+```bash
+gemini extensions install https://github.com/rbezerra18/rattear-mcp
+```
+
+---
+
 ## OpenAI Plugin Package (ChatGPT & Codex)
 
 This repository also includes a portable [Agent Plugins](https://agent-plugins.org/) bundle under [`openai-plugin/`](./openai-plugin/) (`plugin.json`, `mcp.json`, bundled `split-group-expenses` skill, and branding assets) plus an automated compliance validator:
